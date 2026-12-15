@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase, Bebida, IMAGEN_DEFECTO } from '../../supabase';
 
-export default function VerReceta() {
+function ContenidoReceta() {
   const params = useParams();
+  const id = params?.id;
   const [bebida, setBebida] = useState<Bebida | null>(null);
 
   useEffect(() => {
@@ -14,14 +15,14 @@ export default function VerReceta() {
       const { data } = await supabase
         .from('bebidas')
         .select('*')
-        .eq('id', params.id)
+        .eq('id', id)
         .single();
 
       if (data) setBebida(data);
     };
 
-    if (params.id) obtenerReceta();
-  }, [params.id]);
+    if (id) obtenerReceta();
+  }, [id]);
 
   if (!bebida) {
     return (
@@ -65,5 +66,13 @@ export default function VerReceta() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function VerReceta() {
+  return (
+    <Suspense fallback={<p className="min-h-screen bg-slate-950 text-slate-300 p-6">Cargando receta...</p>}>
+      <ContenidoReceta />
+    </Suspense>
   );
 }

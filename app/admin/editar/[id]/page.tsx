@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase, IMAGEN_DEFECTO } from '../../../supabase';
 
-export default function EditarBebida() {
+function FormularioEditar() {
   const params = useParams();
+  const id = params?.id;
   const router = useRouter();
 
   const [nombre, setNombre] = useState('');
@@ -19,7 +20,7 @@ export default function EditarBebida() {
       const { data } = await supabase
         .from('bebidas')
         .select('*')
-        .eq('id', params.id)
+        .eq('id', id)
         .single();
 
       if (data) {
@@ -30,8 +31,8 @@ export default function EditarBebida() {
       }
     };
 
-    if (params.id) cargarBebida();
-  }, [params.id]);
+    if (id) cargarBebida();
+  }, [id]);
 
   const actualizarBebida = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +45,7 @@ export default function EditarBebida() {
         preparacion,
         imagen: imagen.trim() || IMAGEN_DEFECTO,
       })
-      .eq('id', params.id);
+      .eq('id', id);
 
     router.push('/admin');
   };
@@ -128,5 +129,13 @@ export default function EditarBebida() {
         </form>
       </div>
     </main>
+  );
+}
+
+export default function EditarBebida() {
+  return (
+    <Suspense fallback={<p className="min-h-screen bg-slate-950 text-slate-300 p-6">Cargando formulario...</p>}>
+      <FormularioEditar />
+    </Suspense>
   );
 }
