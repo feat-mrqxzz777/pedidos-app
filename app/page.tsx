@@ -1,129 +1,76 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-);
-
-interface Pedido {
-  id: number;
-  cliente: string;
-  detalle: string;
-  total: number;
-}
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { supabase, Bebida, IMAGEN_DEFECTO } from './supabase';
 
 export default function Home() {
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [cliente, setCliente] = useState('');
-  const [detalle, setDetalle] = useState('');
-  const [total, setTotal] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const cargarPedidos = async () => {
-    const { data, error } = await supabase
-      .from('pedidos')
-      .select('*')
-      .order('id', { ascending: false });
-
-    if (error) {
-      setErrorMsg('Error al cargar: ' + error.message);
-      return;
-    }
-
-    setErrorMsg('');
-    if (data) setPedidos(data);
-  };
+  const [bebidas, setBebidas] = useState<Bebida[]>([]);
+  const [buscar, setBuscar] = useState('');
 
   useEffect(() => {
-    cargarPedidos();
+    const cargarBebidas = async () => {
+      const { data } = await supabase
+        .from('bebidas')
+        .select('*')
+        .order('id', { ascending: false });
+
+      if (data) setBebidas(data);
+    };
+
+    cargarBebidas();
   }, []);
 
-  const agregarPedido = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { error } = await supabase.from('pedidos').insert([
-      { cliente, detalle, total: Number(total) },
-    ]);
-
-    if (error) {
-      setErrorMsg('Error al guardar: ' + error.message);
-      return;
-    }
-
-    setErrorMsg('');
-    setCliente('');
-    setDetalle('');
-    setTotal('');
-    cargarPedidos();
-  };
+  const filtradas = bebidas.filter((b) =>
+    b.nombre.toLowerCase().includes(buscar.toLowerCase())
+  );
 
   return (
-    <main className="min-h-screen bg-slate-900 text-white p-8">
-      <div className="max-w-xl mx-auto space-y-7">
-        <h1 className="text-3xl font-bold text-center text-emerald-500">
-          Pedidos Express
-        </h1>
-
-        <form onSubmit={agregarPedido} className="bg-slate-800 p-6 rounded-xl space-y-4 shadow-lg">
-          <h2 className="text-lg font-semibold">Registrar Nuevo Pedido</h2>
-          <input
-            type="text"
-            placeholder="Nombre del cliente"
-            required
-            value={cliente}
-            onChange={(e) => setCliente(e.target.value)}
-            className="w-full p-2.5 rounded-lg bg-slate-700 text-white outline-none"
-          />
-
-          <input
-            type="number"
-            placeholder="Total ($ MXN)"
-            required
-            value={total}
-            onChange={(e) => setTotal(e.target.value)}
-            className="w-full p-2.5 rounded-lg bg-slate-700 text-white outline-none"
-          />
-
-          <input
-            type="text"
-            placeholder="Detalle (Ej. 3x Tacos + 1x Agua)"
-            required
-            value={detalle}
-            onChange={(e) => setDetalle(e.target.value)}
-            className="w-full p-2.5 rounded-lg bg-slate-700 text-white outline-none"
-          />
-
-          <button
-            type="submit"
-            className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-lg transition"
+    <main className="min-h-screen bg-slate-950 text-slate-100 p-6">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex justify-between items-center bg-slate-900 p-4 rounded-xl border border-slate-800">
+          <h1 className="text-2xl font-bold text-amber-400">Recetario de Bebidas</h1>
+          <Link
+            href="/admin"
+            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm transition"
           >
-            Agregar Pedido
-          </button>
-        </form>
+            Administrar
+          </Link>
+        </div>
 
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold">Pedidos activos</h2>
+        <input
+          type="text"
+          placeholder="Buscar bebida..."
+          value={buscar}
+          onChange={(e) => setBuscar(e.target.value)}
+          className="w-full p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm outline-none focus:border-amber-400"
+        />
 
-          {errorMsg && (
-            <p className="bg-red-950 border border-red-500 text-red-300 p-3 rounded-lg text-sm">
-              {errorMsg}
-            </p>
-          )}
-
-          {pedidos.map((p) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {filtradas.map((b) => (
             <div
-              key={p.id}
-              className="bg-slate-800 p-4 rounded-xl flex justify-between items-center border border-slate-700"
+              key={b.id}
+              className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between"
             >
               <div>
-                <p className="font-bold text-white">{p.cliente}</p>
-                <p className="text-sm text-slate-300">{p.detalle}</p>
+                <img
+                  src={b.imagen || IMAGEN_DEFECTO}
+                  alt={b.nombre}
+                  className="w-full h-40 object-cover"
+                />
+                <div className="p-4">
+                  <h2 className="font-bold text-lg text-white">{b.nombre}</h2>
+                </div>
               </div>
-              <span className="text-emerald-400 font-bold text-lg">
-                ${p.total} MXN
-              </span>
+
+              <div className="p-4 pt-0">
+                <Link
+                  href={`/receta/${b.id}`}
+                  className="block text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2 rounded-lg text-sm transition"
+                >
+                  Ver Receta
+                </Link>
+              </div>
             </div>
           ))}
         </div>
